@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Book Recommender - Designer Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="dark"] {
+            --primary: #818cf8;
+            --primary-dark: #6366f1;
+            --secondary: #a78bfa;
+            --accent: #f472b6;
+            --dark: #f8fafc;
+            --light: #0f172a;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            transition: var(--transition);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(139, 92, 246, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        [data-theme="dark"] .glass-morphism {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Auth Container */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-card {
+            background: var(--light);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+            animation: slideUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .auth-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+
+            0%,
+            100% {
+                transform: translateX(-100%);
+            }
+
+            50% {
+                transform: translateX(100%);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-header {
+            text-align: center;
+            padding: 32px 32px 24px;
+        }
+
+        .auth-header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+        }
+
+        .auth-header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .auth-body {
+            padding: 0 32px 32px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            background: rgba(99, 102, 241, 0.05);
+            padding: 4px;
+            border-radius: 12px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .auth-tab.active {
+            background: var(--light);
+            color: var(--primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            transition: var(--transition);
+            background: var(--light);
+            color: var(--text-primary);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .divider span {
+            padding: 0 16px;
+        }
+
+        .social-login {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .social-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: var(--light);
+            color: var(--text-primary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+        }
+
+        .social-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: var(--primary);
+        }
+
+        .social-btn.google:hover {
+            border-color: #ea4335;
+            background: rgba(234, 67, 53, 0.05);
+        }
+
+        .social-btn.facebook:hover {
+            border-color: #1877f2;
+            background: rgba(24, 119, 242, 0.05);
+        }
+
+        .social-btn.github:hover {
+            border-color: #333;
+            background: rgba(51, 51, 51, 0.05);
+        }
+
+        .social-btn.apple:hover {
+            border-color: #000;
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .social-btn i {
+            font-size: 1.2rem;
+        }
+
+        .magic-link-form {
+            text-align: center;
+        }
+
+        .magic-link-sent {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 2px solid var(--success);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .magic-link-sent.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary), var(--accent));
+            color: white;
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent), var(--primary));
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Main App */
+        .app-container {
+            display: none;
+            min-height: 100vh;
+            background: var(--light);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Menu Bar */
+        .menu-bar {
+            background: var(--light);
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .menu-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .menu-items {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .menu-item {
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 12px;
+            transition: var(--transition);
+            color: var(--text-primary);
+            font-weight: 500;
+            position: relative;
+        }
+
+        .menu-item:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+            position: relative;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .auth-badge {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid var(--light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            background: var(--light);
+        }
+
+        /* Page Container */
+        .page-container {
+            display: none;
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .page-container.active {
+            display: block;
+        }
+
+        /* Chat Page */
+        .chat-container {
+            display: flex;
+            gap: 24px;
+            height: calc(100vh - 140px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            background: var(--light);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border);
+        }
+
+        .sidebar-header {
+            margin-bottom: 24px;
+        }
+
+        .new-chat-btn,
+        .book-rec-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            margin-bottom: 12px;
+            color: white;
+            font-size: 0.95rem;
+        }
+
+        .new-chat-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+        }
+
+        .book-rec-btn {
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            box-shadow: 0 4px 14px 0 rgba(236, 72, 153, 0.3);
+        }
+
+        .new-chat-btn:hover,
+        .book-rec-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.4);
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .chat-history::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-history::-webkit-scrollbar-track {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        .chat-history::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .chat-history-item {
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent;
+        }
+
+        .chat-history-item:hover {
+            background: rgba(99, 102, 241, 0.05);
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .chat-history-item.active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+            border-color: var(--primary);
+        }
+
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            background: var(--light);
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .chat-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.7;
+                transform: scale(1.1);
+            }
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 14px;
+            animation: messageSlide 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .message.bot .message-avatar {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, var(--success), #059669);
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 16px 20px;
+            border-radius: 18px;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .message.bot .message-content {
+            background: var(--light);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .message-time {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-top: 6px;
+        }
+
+        /* Book Card */
+        .book-card {
+            background: linear-gradient(135deg, #fff, #f8fafc);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .book-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+
+        .book-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        .book-title {
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 6px;
+            font-size: 1.2rem;
+        }
+
+        .book-author {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+        }
+
+        .book-genre {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--accent), var(--secondary));
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .book-description {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .book-rating {
+            color: #fbbf24;
+            font-size: 1.1rem;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 20px;
+            background: var(--light);
+            border-radius: 18px;
+            width: fit-content;
+            border: 1px solid var(--border);
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+            }
+
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        /* Chat Input */
+        .chat-input-container {
+            padding: 24px;
+            border-top: 1px solid var(--border);
+            background: var(--light);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 14px;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid var(--border);
+            border-radius: 25px;
+            resize: none;
+            font-family: inherit;
+            font-size: 16px;
+            max-height: 120px;
+            transition: var(--transition);
+            background: var(--light);
+            color: var(--text-primary);
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .send-btn {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.4);
+        }
+
+        /* Settings Page */
+        .settings-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .settings-header {
+            margin-bottom: 32px;
+        }
+
+        .settings-header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .settings-card {
+            background: var(--light);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+        }
+
+        .settings-card h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .setting-info h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .setting-info p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 56px;
+            height: 28px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--border);
+            transition: var(--transition);
+            border-radius: 34px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background: white;
+            transition: var(--transition);
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked+.toggle-slider {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+
+        input:checked+.toggle-slider:before {
+            transform: translateX(28px);
+        }
+
+        /* Select Dropdown */
+        .select-wrapper {
+            position: relative;
+        }
+
+        .select-wrapper select {
+            appearance: none;
+            padding: 10px 36px 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--light);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .select-wrapper::after {
+            content: '\f107';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: var(--text-secondary);
+        }
+
+        .select-wrapper select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        /* Color Picker */
+        .color-picker {
+            display: flex;
+            gap: 12px;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 3px solid transparent;
+            position: relative;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.active {
+            border-color: var(--text-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .color-option.active::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        /* Profile Section */
+        .profile-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(139, 92, 246, 0.05));
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 2rem;
+            box-shadow: 0 8px 24px 0 rgba(99, 102, 241, 0.3);
+            position: relative;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .profile-info h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .profile-info p {
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .auth-method {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--light);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--light);
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            animation: slideInRight 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 2000;
+            border-left: 4px solid var(--success);
+        }
+
+        .toast.show {
+            display: flex;
+        }
+
+        .toast.error {
+            border-left-color: var(--danger);
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .chat-container {
+                flex-direction: column;
+                padding: 1rem;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+            }
+
+            .menu-content {
+                padding: 1rem;
+            }
+
+            .menu-items {
+                gap: 4px;
+            }
+
+            .menu-item {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .settings-card {
+                padding: 20px;
+            }
+
+            .social-btn {
+                padding: 12px;
+            }
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Auth Container -->
+    <div class="auth-container" id="authPage">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>📚 AI Book Recommender</h1>
+                <p>Discover your next great read with AI</p>
+            </div>
+
+            <div class="auth-body">
+                <!-- Auth Tabs -->
+                <div class="auth-tabs">
+                    <button class="auth-tab active" onclick="switchAuthTab('signin')">Sign In</button>
+                    <button class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+                    <button class="auth-tab" onclick="switchAuthTab('magic')">Magic Link</button>
+                </div>
+
+                <!-- Sign In Form -->
+                <form class="auth-form active" id="signinForm" onsubmit="handleSignIn(event)">
+                    <div class="form-group">
+                        <label for="signin-email">Email</label>
+                        <input type="email" id="signin-email" required placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label for="signin-password">Password</label>
+                        <input type="password" id="signin-password" required placeholder="Enter your password">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span>Sign In</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- Sign Up Form -->
+                <form class="auth-form" id="signupForm" onsubmit="handleSignUp(event)">
+                    <div class="form-group">
+                        <label for="signup-name">Full Name</label>
+                        <input type="text" id="signup-name" required placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-email">Email</label>
+                        <input type="email" id="signup-email" required placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <input type="password" id="signup-password" required placeholder="Create a password">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <span>Create Account</span>
+                        <i class="fas fa-user-plus"></i>
+                    </button>
+                </form>
+
+                <!-- Magic Link Form -->
+                <form class="auth-form" id="magicForm" onsubmit="handleMagicLink(event)">
+                    <div class="magic-link-sent" id="magicLinkSent">
+                        <i class="fas fa-check-circle"
+                            style="color: var(--success); font-size: 2rem; margin-bottom: 12px;"></i>
+                        <h3 style="margin-bottom: 8px;">Magic Link Sent!</h3>
+                        <p>Check your email for the sign-in link</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="magic-email">Email Address</label>
+                        <input type="email" id="magic-email" required placeholder="Enter your email">
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="magicBtn">
+                        <span>Send Magic Link</span>
+                        <i class="fas fa-magic"></i>
+                    </button>
+                </form>
+
+                <!-- Social Login -->
+                <div class="divider">
+                    <span>Or continue with</span>
+                </div>
+
+                <div class="social-login">
+                    <button class="social-btn google" onclick="handleSocialLogin('google')">
+                        <i class="fab fa-google"></i>
+                        <span>Continue with Google</span>
+                    </button>
+                    <button class="social-btn facebook" onclick="handleSocialLogin('facebook')">
+                        <i class="fab fa-facebook-f"></i>
+                        <span>Continue with Facebook</span>
+                    </button>
+                    <button class="social-btn github" onclick="handleSocialLogin('github')">
+                        <i class="fab fa-github"></i>
+                        <span>Continue with GitHub</span>
+                    </button>
+                    <button class="social-btn apple" onclick="handleSocialLogin('apple')">
+                        <i class="fab fa-apple"></i>
+                        <span>Continue with Apple</span>
+                    </button>
+                </div>
+
+                <p style="text-align: center; margin-top: 24px; color: var(--text-secondary); font-size: 14px;">
+                    By continuing, you agree to our Terms of Service and Privacy Policy
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <!-- Menu Bar -->
+        <nav class="menu-bar">
+            <div class="menu-content">
+                <div class="logo">
+                    <i class="fas fa-book-open"></i>
+                    <span>AI Book Recommender</span>
+                </div>
+                <div class="menu-items">
+                    <div class="menu-item active" data-page="chat">
+                        <i class="fas fa-comments"></i> Chat
+                    </div>
+                    <div class="menu-item" data-page="books">
+                        <i class="fas fa-book"></i> Browse Books
+                    </div>
+                    <div class="menu-item" data-page="history">
+                        <i class="fas fa-history"></i> History
+                    </div>
+                    <div class="menu-item" data-page="settings">
+                        <i class="fas fa-cog"></i> Settings
+                    </div>
+                </div>
+                <div class="user-menu">
+                    <span id="userDisplay">User</span>
+                    <div class="user-avatar" id="userAvatar">
+                        <span id="avatarText">U</span>
+                        <div class="auth-badge" id="authBadge" title="Email">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                    </div>
+                    <button class="btn btn-danger" onclick="logout()" style="padding: 8px 16px; font-size: 14px;">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Chat Page -->
+        <div class="page-container active" id="chatPage">
+            <div class="chat-container">
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <div class="sidebar-header">
+                        <button class="new-chat-btn" onclick="startNewChat()">
+                            <i class="fas fa-plus"></i> New Chat
+                        </button>
+                        <button class="book-rec-btn" onclick="requestBookRecommendation()">
+                            <i class="fas fa-magic"></i> Get Book Recommendation
+                        </button>
+                    </div>
+                    <div class="chat-history" id="chatHistory">
+                        <div class="chat-history-item active">
+                            <div style="font-weight: 600;">New Conversation</div>
+                            <div style="font-size: 12px; color: var(--text-secondary);">Just now</div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Chat Area -->
+                <main class="chat-area">
+                    <div class="chat-header">
+                        <div class="chat-status">
+                            <div class="status-indicator"></div>
+                            <span><strong>AI Book Assistant</strong> is online</span>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-secondary" onclick="clearChat()"
+                                style="padding: 8px 16px; font-size: 14px;">
+                                <i class="fas fa-trash"></i> Clear Chat
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message bot">
+                            <div class="message-avatar">🤖</div>
+                            <div class="message-content">
+                                <div>Hello! I'm your AI Book Assistant. I can recommend books based on your preferences,
+                                    genres, or mood. What would you like to read today?</div>
+                                <div class="message-time">Just now</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="typing-indicator" id="typingIndicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+
+                    <div class="chat-input-container">
+                        <div class="chat-input-wrapper">
+                            <textarea class="chat-input" id="messageInput"
+                                placeholder="Ask for a book recommendation (e.g., 'recommend a mystery book' or 'I want something inspirational')"
+                                rows="1" onkeypress="handleKeyPress(event)"></textarea>
+                            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page-container" id="settingsPage">
+            <div class="settings-container">
+                <div class="settings-header">
+                    <h1>Settings</h1>
+                    <p style="color: var(--text-secondary);">Customize your reading experience</p>
+                </div>
+
+                <!-- Profile Section -->
+                <div class="settings-card">
+                    <div class="profile-section">
+                        <div class="profile-avatar" id="profileAvatar">
+                            <span id="profileAvatarText">U</span>
+                        </div>
+                        <div class="profile-info">
+                            <h3 id="profileName">User</h3>
+                            <p id="profileEmail">user@example.com</p>
+                            <div class="auth-method" id="authMethod">
+                                <i class="fas fa-envelope"></i>
+                                <span>Email Authentication</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Appearance Settings -->
+                <div class="settings-card">
+                    <h2><i class="fas fa-palette"></i> Appearance</h2>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Dark Mode</h3>
+                            <p>Toggle dark theme for better night reading</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Font Size</h3>
+                            <p>Adjust text size for better readability</p>
+                        </div>
+                        <div class="select-wrapper">
+                            <select id="fontSize" onchange="changeFontSize(this.value)">
+                                <option value="small">Small</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="large">Large</option>
+                                <option value="extra-large">Extra Large</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Theme Color</h3>
+                            <p>Choose your preferred accent color</p>
+                        </div>
+                        <div class="color-picker">
+                            <div class="color-option active"
+                                style="background: linear-gradient(135deg, #6366f1, #8b5cf6);"
+                                onclick="changeThemeColor('purple')"></div>
+                            <div class="color-option" style="background: linear-gradient(135deg, #3b82f6, #06b6d4);"
+                                onclick="changeThemeColor('blue')"></div>
+                            <div class="color-option" style="background: linear-gradient(135deg, #10b981, #14b8a6);"
+                                onclick="changeThemeColor('green')"></div>
+                            <div class="color-option" style="background: linear-gradient(135deg, #f59e0b, #ef4444);"
+                                onclick="changeThemeColor('orange')"></div>
+                            <div class="color-option" style="background: linear-gradient(135deg, #ec4899, #f43f5e);"
+                                onclick="changeThemeColor('pink')"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Settings -->
+                <div class="settings-card">
+                    <h2><i class="fas fa-user"></i> Account</h2>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Change Authentication</h3>
+                            <p>Switch to a different sign-in method</p>
+                        </div>
+                        <button class="btn btn-outline" onclick="changeAuthMethod()">
+                            <i class="fas fa-key"></i> Change
+                        </button>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Export Data</h3>
+                            <p>Download your reading history and preferences</p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="exportData()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h3>Delete Account</h3>
+                            <p>Permanently remove your account and data</p>
+                        </div>
+                        <button class="btn btn-danger" onclick="deleteAccount()">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        // Global variables
+        let currentUser = null;
+        let currentChatId = null;
+        let chatHistory = [];
+        let authMethod = 'email';
+        let settings = {
+            darkMode: false,
+            fontSize: 'medium',
+            themeColor: 'purple',
+            notifications: true,
+            saveHistory: true,
+            personalized: true
+        };
+
+        // Book Database
+        const booksDatabase = {
+            fiction: [
+                {
+                    title: "The Midnight Library",
+                    author: "Matt Haig",
+                    genre: "Fiction",
+                    description: "Between life and death there is a library, and within that library, the shelves go on forever. Every book provides a chance to try another life you could have lived.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "Project Hail Mary",
+                    author: "Andy Weir",
+                    genre: "Science Fiction",
+                    description: "A lone astronaut must save humanity from an extinction-level threat in this propulsive thriller.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "Klara and the Sun",
+                    author: "Kazuo Ishiguro",
+                    genre: "Literary Fiction",
+                    description: "A magnificent novel about the heartache of a changing world from the Nobel laureate.",
+                    rating: "⭐⭐⭐⭐"
+                }
+            ],
+            mystery: [
+                {
+                    title: "The Thursday Murder Club",
+                    author: "Richard Osman",
+                    genre: "Mystery",
+                    description: "Four unlikely friends meet weekly to investigate unsolved murders. But when a local developer is found dead, the Thursday Murder Club suddenly find themselves in the middle of their first live case.",
+                    rating: "⭐⭐⭐⭐"
+                },
+                {
+                    title: "The Silent Patient",
+                    author: "Alex Michaelides",
+                    genre: "Psychological Thriller",
+                    description: "A shocking psychological thriller about a woman's act of violence against her husband—and the therapist obsessed with uncovering her motive.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "Gone Girl",
+                    author: "Gillian Flynn",
+                    genre: "Mystery Thriller",
+                    description: "A thrilling story of a marriage gone terribly wrong, full of twists and turns.",
+                    rating: "⭐⭐⭐⭐"
+                }
+            ],
+            romance: [
+                {
+                    title: "Beach Read",
+                    author: "Emily Henry",
+                    genre: "Romance",
+                    description: "A romance writer who no longer believes in love and a literary writer stuck in a rut engage in a summer-long challenge that may just upend everything they believe about happily ever afters.",
+                    rating: "⭐⭐⭐⭐"
+                },
+                {
+                    title: "The Seven Husbands of Evelyn Hugo",
+                    author: "Taylor Jenkins Reid",
+                    genre: "Historical Romance",
+                    description: "Hollywood icon Evelyn Hugo finally decides to tell her scandalous life story to an unknown journalist.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "It Ends with Us",
+                    author: "Colleen Hoover",
+                    genre: "Contemporary Romance",
+                    description: "A brave and heartbreaking novel that illuminates the power of love and the limits of the human heart.",
+                    rating: "⭐⭐⭐⭐"
+                }
+            ],
+            nonfiction: [
+                {
+                    title: "Sapiens: A Brief History of Humankind",
+                    author: "Yuval Noah Harari",
+                    genre: "Non-Fiction",
+                    description: "A groundbreaking narrative of humanity's creation and evolution that explores how biology and history have defined us.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "Educated",
+                    author: "Tara Westover",
+                    genre: "Memoir",
+                    description: "A memoir about a young woman who leaves her survivalist family and goes on to earn a PhD from Cambridge University.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "Atomic Habits",
+                    author: "James Clear",
+                    genre: "Self-Help",
+                    description: "Practical strategies that will teach you how to form good habits, break bad ones, and master the tiny behaviors that lead to remarkable results.",
+                    rating: "⭐⭐⭐⭐⭐"
+                }
+            ],
+            fantasy: [
+                {
+                    title: "The Name of the Wind",
+                    author: "Patrick Rothfuss",
+                    genre: "Fantasy",
+                    description: "The tale of magically gifted young man who grows to be the most notorious wizard his world has ever seen.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "The Priory of the Orange Tree",
+                    author: "Samantha Shannon",
+                    genre: "Epic Fantasy",
+                    description: "A world divided. A queendom without an heir. An ancient enemy awakens.",
+                    rating: "⭐⭐⭐⭐"
+                },
+                {
+                    title: "The House in the Cerulean Sea",
+                    author: "TJ Klune",
+                    genre: "Fantasy",
+                    description: "A magical journey of acceptance and finding your place in the world.",
+                    rating: "⭐⭐⭐⭐⭐"
+                }
+            ],
+            selfhelp: [
+                {
+                    title: "The Power of Now",
+                    author: "Eckhart Tolle",
+                    genre: "Self-Help",
+                    description: "A guide to spiritual enlightenment and living in the present moment.",
+                    rating: "⭐⭐⭐⭐"
+                },
+                {
+                    title: "Daring Greatly",
+                    author: "Brené Brown",
+                    genre: "Self-Help",
+                    description: "How the courage to be vulnerable transforms the way we live, love, parent, and lead.",
+                    rating: "⭐⭐⭐⭐⭐"
+                },
+                {
+                    title: "Mindset",
+                    author: "Carol S. Dweck",
+                    genre: "Psychology",
+                    description: "The new psychology of success that shows how mindset can be a crucial factor in achievement.",
+                    rating: "⭐⭐⭐⭐"
+                }
+            ]
+        };
+
+        // Quick responses
+        const quickResponses = {
+            'hello': "Hello! I'm excited to help you find your next great read. What genre are you interested in today?",
+            'hi': "Hi there! Ready to discover an amazing book? Tell me what you're in the mood for!",
+            'how are you': "I'm doing wonderfully! Always happy when talking about books. How about you?",
+            'bye': "Happy reading! Goodbye and enjoy your book journey!",
+            'thanks': "You're welcome! I hope you love your recommended book!",
+            'help': "I can recommend books based on genre, mood, or specific interests. Try asking for 'mystery books', 'romance novels', 'inspirational books', or tell me what you're in the mood for!",
+            'recommend': "I'd love to recommend a book! What genre interests you? Fiction, mystery, romance, non-fiction, fantasy, or self-help?",
+            'book': "Books are wonderful! What type of book are you looking for today?",
+            'read': "Reading is a fantastic habit! Let me find you the perfect book to dive into.",
+            'time': new Date().toLocaleTimeString(),
+            'date': new Date().toLocaleDateString()
+        };
+
+        // Initialize settings from localStorage
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('appSettings');
+            if (savedSettings) {
+                settings = JSON.parse(savedSettings);
+                applySettings();
+            }
+        }
+
+        function applySettings() {
+            if (settings.darkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.getElementById('darkModeToggle').checked = true;
+            }
+
+            document.getElementById('fontSize').value = settings.fontSize;
+            changeFontSize(settings.fontSize);
+        }
+
+        function saveSettings() {
+            localStorage.setItem('appSettings', JSON.stringify(settings));
+        }
+
+        // Auth Tab Switching
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+
+            if (tab === 'signin') {
+                document.querySelector('.auth-tab:nth-child(1)').classList.add('active');
+                document.getElementById('signinForm').classList.add('active');
+            } else if (tab === 'signup') {
+                document.querySelector('.auth-tab:nth-child(2)').classList.add('active');
+                document.getElementById('signupForm').classList.add('active');
+            } else if (tab === 'magic') {
+                document.querySelector('.auth-tab:nth-child(3)').classList.add('active');
+                document.getElementById('magicForm').classList.add('active');
+            }
+        }
+
+        // Handle Sign In
+        function handleSignIn(event) {
+            event.preventDefault();
+            const email = document.getElementById('signin-email').value;
+            const password = document.getElementById('signin-password').value;
+
+            // Simulate authentication
+            authMethod = 'email';
+            loginUser(email, 'Email User');
+        }
+
+        // Handle Sign Up
+        function handleSignUp(event) {
+            event.preventDefault();
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+
+            // Simulate account creation
+            authMethod = 'email';
+            loginUser(email, name);
+            showToast('Account created successfully!', 'success');
+        }
+
+        // Handle Magic Link
+        function handleMagicLink(event) {
+            event.preventDefault();
+            const email = document.getElementById('magic-email').value;
+            const btn = document.getElementById('magicBtn');
+
+            // Show loading state
+            btn.innerHTML = '<span class="spinner"></span> Sending...';
+            btn.disabled = true;
+
+            // Simulate sending magic link
+            setTimeout(() => {
+                document.getElementById('magicLinkSent').classList.add('show');
+                btn.innerHTML = '<span>Send Magic Link</span><i class="fas fa-magic"></i>';
+                btn.disabled = false;
+
+                // Auto-login after 2 seconds
+                setTimeout(() => {
+                    authMethod = 'magic';
+                    loginUser(email, 'Magic Link User');
+                }, 2000);
+            }, 1500);
+        }
+
+        // Handle Social Login
+        function handleSocialLogin(provider) {
+            const providerNames = {
+                google: 'Google',
+                facebook: 'Facebook',
+                github: 'GitHub',
+                apple: 'Apple'
+            };
+
+            // Show loading state
+            showToast(`Connecting to ${providerNames[provider]}...`, 'success');
+
+            // Simulate OAuth flow
+            setTimeout(() => {
+                authMethod = provider;
+                const emails = {
+                    google: 'user@gmail.com',
+                    facebook: 'user@facebook.com',
+                    github: 'user@github.com',
+                    apple: 'user@icloud.com'
+                };
+                const names = {
+                    google: 'Google User',
+                    facebook: 'Facebook User',
+                    github: 'GitHub User',
+                    apple: 'Apple User'
+                };
+                loginUser(emails[provider], names[provider]);
+                showToast(`Signed in with ${providerNames[provider]}!`, 'success');
+            }, 1500);
+        }
+
+        // Login User
+        function loginUser(email, name) {
+            currentUser = { email, name, authMethod };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+            // Update UI
+            updateUserUI();
+
+            // Show app
+            document.getElementById('authPage').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'block';
+
+            showToast(`Welcome back, ${name}!`, 'success');
+            startNewChat();
+        }
+
+        // Update User UI
+        function updateUserUI() {
+            if (!currentUser) return;
+
+            document.getElementById('userDisplay').textContent = currentUser.name;
+            document.getElementById('profileName').textContent = currentUser.name;
+            document.getElementById('profileEmail').textContent = currentUser.email;
+
+            const avatarText = currentUser.name.charAt(0).toUpperCase();
+            document.getElementById('avatarText').textContent = avatarText;
+            document.getElementById('profileAvatarText').textContent = avatarText;
+
+            // Update auth badge
+            const authBadge = document.getElementById('authBadge');
+            const authMethodDisplay = document.getElementById('authMethod');
+
+            const authIcons = {
+                email: 'fa-envelope',
+                magic: 'fa-magic',
+                google: 'fab fa-google',
+                facebook: 'fab fa-facebook-f',
+                github: 'fab fa-github',
+                apple: 'fab fa-apple'
+            };
+
+            const authLabels = {
+                email: 'Email Authentication',
+                magic: 'Magic Link',
+                google: 'Google',
+                facebook: 'Facebook',
+                github: 'GitHub',
+                apple: 'Apple ID'
+            };
+
+            authBadge.innerHTML = `<i class="${authIcons[authMethod]}"></i>`;
+            authBadge.title = authLabels[authMethod];
+            authMethodDisplay.innerHTML = `<i class="${authIcons[authMethod]}"></i><span>${authLabels[authMethod]}</span>`;
+        }
+
+        // Logout functionality
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            document.getElementById('authPage').style.display = 'flex';
+            document.getElementById('appContainer').style.display = 'none';
+
+            // Reset forms
+            document.getElementById('signinForm').reset();
+            document.getElementById('signupForm').reset();
+            document.getElementById('magicForm').reset();
+            document.getElementById('magicLinkSent').classList.remove('show');
+            switchAuthTab('signin');
+
+            showToast('Logged out successfully', 'success');
+        }
+
+        // Change Auth Method
+        function changeAuthMethod() {
+            logout();
+            showToast('Please choose a new sign-in method', 'success');
+        }
+
+        // Menu navigation
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function () {
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+
+                const page = this.dataset.page;
+
+                // Hide all pages
+                document.querySelectorAll('.page-container').forEach(p => {
+                    p.classList.remove('active');
+                });
+
+                // Show selected page
+                if (page === 'chat') {
+                    document.getElementById('chatPage').classList.add('active');
+                } else if (page === 'settings') {
+                    document.getElementById('settingsPage').classList.add('active');
+                } else {
+                    showToast(`${page.charAt(0).toUpperCase() + page.slice(1)} page coming soon!`, 'success');
+                    document.getElementById('chatPage').classList.add('active');
+                    document.querySelector('[data-page="chat"]').classList.add('active');
+                    this.classList.remove('active');
+                }
+            });
+        });
+
+        // Chat functionality
+        function startNewChat() {
+            currentChatId = Date.now();
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = `
+                <div class="message bot">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-content">
+                        <div>Hello! I'm your AI Book Assistant. I can recommend books based on your preferences, genres, or mood. What would you like to read today?</div>
+                        <div class="message-time">Just now</div>
+                    </div>
+                </div>
+            `;
+
+            addToChatHistory('New Conversation');
+        }
+
+        function addToChatHistory(title) {
+            const chatHistory = document.getElementById('chatHistory');
+            const historyItem = document.createElement('div');
+            historyItem.className = 'chat-history-item';
+            historyItem.innerHTML = `
+                <div style="font-weight: 600;">${title}</div>
+                <div style="font-size: 12px; color: var(--text-secondary);">Just now</div>
+            `;
+
+            historyItem.addEventListener('click', function () {
+                document.querySelectorAll('.chat-history-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                this.classList.add('active');
+            });
+
+            chatHistory.insertBefore(historyItem, chatHistory.firstChild);
+        }
+
+        function requestBookRecommendation() {
+            const messageInput = document.getElementById('messageInput');
+            messageInput.value = "Can you recommend a good book for me?";
+            sendMessage();
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (message) {
+                addMessage(message, 'user');
+                input.value = '';
+
+                showTypingIndicator();
+
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    const response = getBotResponse(message);
+                    addMessage(response, 'bot');
+                }, 1000 + Math.random() * 1000);
+            }
+        }
+
+        function addMessage(text, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${sender === 'bot' ? '🤖' : '👤'}</div>
+                <div class="message-content">
+                    <div>${text}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addBookRecommendation(book) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div>I found the perfect book for you!</div>
+                    <div class="book-card">
+                        <div class="book-title">${book.title}</div>
+                        <div class="book-author">by ${book.author}</div>
+                        <span class="book-genre">${book.genre}</span>
+                        <div class="book-description">${book.description}</div>
+                        <div class="book-rating">${book.rating}</div>
+                    </div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function getBotResponse(message) {
+            const lowerMessage = message.toLowerCase();
+
+            // Check for quick responses
+            for (const key in quickResponses) {
+                if (lowerMessage.includes(key)) {
+                    return quickResponses[key];
+                }
+            }
+
+            // Check for book recommendations
+            for (const genre in booksDatabase) {
+                if (lowerMessage.includes(genre) ||
+                    (genre === 'fiction' && (lowerMessage.includes('novel') || lowerMessage.includes('story'))) ||
+                    (genre === 'mystery' && (lowerMessage.includes('thriller') || lowerMessage.includes('crime'))) ||
+                    (genre === 'nonfiction' && (lowerMessage.includes('non-fiction') || lowerMessage.includes('memoir') || lowerMessage.includes('biography'))) ||
+                    (genre === 'selfhelp' && (lowerMessage.includes('self-help') || lowerMessage.includes('inspirational') || lowerMessage.includes('motivational'))) ||
+                    (genre === 'fantasy' && (lowerMessage.includes('magic') || lowerMessage.includes('dragon')))) {
+
+                    const books = booksDatabase[genre];
+                    const randomBook = books[Math.floor(Math.random() * books.length)];
+
+                    setTimeout(() => {
+                        addBookRecommendation(randomBook);
+                    }, 500);
+
+                    return `I found a great ${genre} book for you! Let me get the details...`;
+                }
+            }
+
+            // Check for recommendation keywords
+            if (lowerMessage.includes('recommend') || lowerMessage.includes('suggest') || lowerMessage.includes('what should i read')) {
+                const genres = Object.keys(booksDatabase);
+                const randomGenre = genres[Math.floor(Math.random() * genres.length)];
+                const books = booksDatabase[randomGenre];
+                const randomBook = books[Math.floor(Math.random() * books.length)];
+
+                setTimeout(() => {
+                    addBookRecommendation(randomBook);
+                }, 500);
+
+                return "I'd be happy to recommend a book! Let me find something perfect for you...";
+            }
+
+            // Check for mood-based recommendations
+            if (lowerMessage.includes('sad') || lowerMessage.includes('depressed')) {
+                const book = booksDatabase.selfhelp[Math.floor(Math.random() * booksDatabase.selfhelp.length)];
+                setTimeout(() => {
+                    addBookRecommendation(book);
+                }, 500);
+                return "I understand you might be looking for something uplifting. Let me recommend an inspiring book...";
+            }
+
+            if (lowerMessage.includes('bored') || lowerMessage.includes('exciting')) {
+                const book = booksDatabase.mystery[Math.floor(Math.random() * booksDatabase.mystery.length)];
+                setTimeout(() => {
+                    addBookRecommendation(book);
+                }, 500);
+                return "Looking for something exciting? I have the perfect thriller for you!";
+            }
+
+            if (lowerMessage.includes('love') || lowerMessage.includes('romantic')) {
+                const book = booksDatabase.romance[Math.floor(Math.random() * booksDatabase.romance.length)];
+                setTimeout(() => {
+                    addBookRecommendation(book);
+                }, 500);
+                return "Love is in the air! Let me recommend a beautiful romance novel...";
+            }
+
+            // Default responses
+            const defaultResponses = [
+                "I'd love to help you find a book! Try asking for a specific genre like 'mystery', 'romance', 'fantasy', 'non-fiction', or 'self-help'.",
+                "Tell me what you're in the mood for - something thrilling, romantic, educational, or inspirational?",
+                "I can recommend books based on genre, mood, or specific interests. What catches your interest?",
+                "Let me find you your next favorite book! What genre do you enjoy most?"
+            ];
+
+            return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').classList.add('active');
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').classList.remove('active');
+        }
+
+        function clearChat() {
+            if (confirm('Are you sure you want to clear this conversation?')) {
+                startNewChat();
+                showToast('Chat cleared', 'success');
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Settings functions
+        function toggleDarkMode() {
+            const isDark = document.getElementById('darkModeToggle').checked;
+            if (isDark) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            settings.darkMode = isDark;
+            saveSettings();
+            showToast(`Dark mode ${isDark ? 'enabled' : 'disabled'}`, 'success');
+        }
+
+        function changeFontSize(size) {
+            const root = document.documentElement;
+            switch (size) {
+                case 'small':
+                    root.style.fontSize = '14px';
+                    break;
+                case 'medium':
+                    root.style.fontSize = '16px';
+                    break;
+                case 'large':
+                    root.style.fontSize = '18px';
+                    break;
+                case 'extra-large':
+                    root.style.fontSize = '20px';
+                    break;
+            }
+            settings.fontSize = size;
+            saveSettings();
+            showToast(`Font size changed to ${size}`, 'success');
+        }
+
+        function changeThemeColor(color) {
+            document.querySelectorAll('.color-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            const colors = {
+                purple: { primary: '#6366f1', secondary: '#8b5cf6' },
+                blue: { primary: '#3b82f6', secondary: '#06b6d4' },
+                green: { primary: '#10b981', secondary: '#14b8a6' },
+                orange: { primary: '#f59e0b', secondary: '#ef4444' },
+                pink: { primary: '#ec4899', secondary: '#f43f5e' }
+            };
+
+            const root = document.documentElement;
+            root.style.setProperty('--primary', colors[color].primary);
+            root.style.setProperty('--secondary', colors[color].secondary);
+
+            settings.themeColor = color;
+            saveSettings();
+            showToast(`Theme color changed to ${color}`, 'success');
+        }
+
+        function exportData() {
+            const data = {
+                user: currentUser,
+                settings: settings,
+                chatHistory: chatHistory,
+                exportDate: new Date().toISOString()
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `book-recommender-data-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast('Data exported successfully', 'success');
+        }
+
+        function deleteAccount() {
+            if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('appSettings');
+                logout();
+                showToast('Account deleted successfully', 'success');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+
+            toast.className = `toast show ${type === 'error' ? 'error' : ''}`;
+            toastMessage.textContent = message;
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Auto-resize textarea
+        document.getElementById('messageInput').addEventListener('input', function () {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // Check for existing session
+        window.addEventListener('load', function () {
+            loadSettings();
+
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                authMethod = currentUser.authMethod || 'email';
+                updateUserUI();
+                document.getElementById('authPage').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'block';
+                startNewChat();
+            }
+        });
+    </script>
+</body>
+
+</html>
